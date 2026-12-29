@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,"><title>Percho · 咬字复听</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f5ef;font:15px/1.6 system-ui,"PingFang SC",sans-serif;color:#163b34}
+main{width:min(800px,94vw);margin:5vh auto;padding:0 8px}header,.row,nav{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header{border-bottom:1px solid #c9dacc;padding-bottom:15px}header b{letter-spacing:.08em}
+h1{font-size:29px;margin:24px 0 4px;letter-spacing:-.04em}p,small{color:#517168}p{margin:0 0 16px}button,select{font:inherit;color:inherit;cursor:pointer;border:1px solid #cfdbd0;background:white;border-radius:9px;padding:9px 12px;min-width:0}
+button:hover{border-color:#558e73}button:focus-visible,select:focus-visible{outline:3px solid #a1be68}select{flex:1}
+section{margin:16px 0;background:#fff;border:1px solid #d3e1d6;border-radius:18px;padding:clamp(14px,3.6vw,28px)}
+article{flex:1;min-width:0}blockquote{font-weight:550;font-size:clamp(19px,3vw,24px);margin:0 0 22px}audio{width:100%;height:42px;display:block;margin-top:9px}
+article b{display:block;padding-left:12px;border-left:4px solid #93bd51}
+.choice{display:grid;gap:10px;grid-template-columns:1fr 1fr 1fr;margin:18px 0}
+.choice button{background:#f4f6f1}.choice button[aria-pressed=true],#next{background:#174f42;color:white}
+nav{border-top:1px solid #dee7df;padding-top:16px}#answer p{margin:10px 0;font-size:14px;overflow-wrap:anywhere}
+#answer h3{margin-bottom:6px;font-size:15px}#export{background:none;border:0;text-decoration:underline;font-size:14px;padding:0}
+@media(max-width:600px){main{margin:20px auto}.filters,.players{flex-direction:column;align-items:stretch}button{padding:9px 7px;font-size:14px}.row,nav{gap:7px}header{font-size:13px}audio{margin:4px 0}}
+</style>
+</head><body><main>
+<header><b>PERCHO　/　朗读评测</b><span id="count"></span></header>
+<h1>哪一段吐字更清楚？</h1><p>比较同一音色的不同版本。先听 A 和 B，再查看两个识别器的转写。</p>
+<select id="pair" style="width:100%;margin-bottom:10px" aria-label="对照版本"><option value="fp,mix">浮点原版与上次混合版</option></select><div class="row filters"><select id="filter" aria-label="评测分组"><option value="repeat">重点复听 · 最后一次测试</option><option value="alert">上次混合版 · 两者都退步</option><option value="changed">上次混合版 · 任一退步</option><option value="zh">全部中文</option><option value="en">全部英文</option><option value="mix">全部中英混读</option><option value="all">完整评测集</option></select><select id="case" aria-label="评测句子"></select></div>
+<section>
+<blockquote id="sentence"></blockquote>
+<div class="row players">
+<article><b id="la">声音 A</b><audio controls preload="metadata" id="a" aria-label="声音 A"></audio></article>
+<article><b id="lb">声音 B</b><audio controls preload="metadata" id="b" aria-label="声音 B"></audio></article>
+</div>
+<div class="choice"><button>A 更清楚</button><button>差不多</button><button>B 更清楚</button></div>
+<nav><button id="prev">上一条</button><button id="reveal">揭晓与转写</button><button id="next">下一条 →</button></nav>
+<div id="answer" aria-live="polite"></div></section>
+<div class="row"><small id="progress"></small><button id="export">导出本轮记录</button></div>
+<p><small>每条随机排列，录音保留原始音量。第一组首条是上次试听的原始样音，其余为同一句的连续合成。退步分组按相应版本相对浮点版的转写差异筛选，含同音字误差。评分只在本页暂存，关闭前可导出。</small></p>
+</main><script>
+const data=/*DATA*/[];
+const get=id=>document.getElementById(id);
+const choices=Array.from(document.querySelectorAll(".choice button")), filter=get("filter"), menu=get("case");
+const names={mix:"上次混合版",fp:"浮点原版",calibrated8:"新校正版"},pair=get("pair");
+if (data[0].asr["X-ASR"].calibrated8){
+ pair.add(new Option("上次混合版与新校正版","mix,calibrated8"));
+ pair.add(new Option("浮点原版与新校正版","fp,calibrated8"));
+ pair.selectedIndex=1;
+ filter.add(new Option("新校正版 · 两者都退步","newalert"),1);
+}
+const order=Object.fromEntries(Array.from(pair.options,option=>[option.value,data.map(()=>{const p=option.value.split(",");return Math.random()<.5?p:p.reverse()})]));
+const keyForScore=()=>pair.value+"/"+current.id;
+const scores=new Map();
+let current,visible;
+for(const key of ["a","b"])get(key).onplay=()=>get(key==="a"?"b":"a").pause();
+function update(){
+ const modes=order[pair.value][current.id];
+ get("answer").replaceChildren();
+ get("reveal").textContent=visible?"隐藏版本":"揭晓与转写";
+ for(const [i,key] of ["a","b"].entries()){
+  const label="声音 "+key.toUpperCase();
+  get("l"+key).textContent=visible?label+" · "+names[modes[i]]:label;
+  if(visible){
+   const h=document.createElement("h3");h.textContent=label;get("answer").append(h);
+   for(const [reader,result] of Object.entries(current.asr)){
+    const p=document.createElement("p");p.textContent=reader+"　"+result[modes[i]];get("answer").append(p)
+   }
+  }
+ }
+ choices.forEach((button,i)=>button.setAttribute("aria-pressed",String(scores.get(keyForScore())?.index===i)));
+ get("progress").textContent="本页已标记 "+scores.size+" 条";
+}
+function selectItem(){
+ current=data[Number(menu.value)];visible=false;
+ get("count").textContent=(menu.selectedIndex+1)+" / "+menu.length;
+ get("sentence").textContent=current.text;
+ for(const [i,key] of ["a","b"].entries()){
+  const player=get(key);player.pause();player.src="clips/"+order[pair.value][current.id][i]+"/"+current.id+".wav";
+ }
+ update()
+}
+function list(){
+ const group=filter.value;
+ menu.replaceChildren();
+ for(const r of data){
+  const category=r.group.split(".")[0];
+  if(!((group==="all"&&category!=="repeat")||category===group||r[group]===true))continue;
+  menu.add(new Option(category==="repeat"?(r.id===0?"上次原声 · 第 1 遍":"第 "+(r.id+1)+" 遍"):r.fileIndex+"　"+r.text.slice(0,22),r.id));
+ }
+ selectItem()
+}
+const repeated=data.filter(x=>x.group==="repeat").length;data.forEach((r,i)=>{r.fileIndex=i-repeated+1});
+choices.forEach((b,i)=>b.onclick=()=>{scores.set(keyForScore(),{pair:pair.value,id:current.id,text:current.text,preferred:i===1?"tie":order[pair.value][current.id][i/2],index:i,revealed:visible});update()});
+pair.onchange=selectItem;filter.onchange=list;menu.onchange=selectItem;
+get("prev").onclick=()=>{menu.selectedIndex=(menu.selectedIndex+menu.length-1)%menu.length;selectItem()};
+get("next").onclick=()=>{menu.selectedIndex=(menu.selectedIndex+1)%menu.length;selectItem()};
+get("reveal").onclick=()=>{visible=!visible;update()};
+get("export").onclick=()=>{const a=document.createElement("a");a.download="matcha-listening.json";a.href=URL.createObjectURL(new Blob([JSON.stringify([...scores.values()],null,2)],{type:"application/json"}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)};
+list();
+</script></body></html>

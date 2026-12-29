@@ -1,0 +1,314 @@
+[zh.anchor]
+最后一次测试已经结束，所有结果都保存在本地。
+[zh.ci]
+请再试一次。
+只需要执行一次就行了。
+这是我第一次来这里。
+下一次我们早点出发。
+我上一次见他是在车站。
+我想最后一次确认这个问题。
+一次只能选择一个文件。
+每隔十分钟保存一次。
+今天下午还有一次机会。
+这一次可能要等久一点。
+再读一次刚才的话。
+一次性把这些文件传完。
+刚才那一次没有听清楚。
+先做一次小范围的测试。
+我们每周开一次例会。
+这是一次很重要的更新。
+请把这一行再复制一次。
+每一次操作都会留下记录。
+我刚才已经检查过一次了。
+最后一次修改发生在昨天。
+[zh.ce]
+请看屏幕的另一侧。
+站在靠窗的那一侧。
+道路的这一侧禁止停车。
+两个人各站在门的一侧。
+把耳机放在桌子的一侧。
+你可以从另一侧进去。
+靠近河流的一侧有个公园。
+请把这一侧的音量调低。
+窗户的外侧有一只小鸟。
+左侧和右侧的颜色不同。
+请翻开这套书的第一册。
+最后一册还有几页没有看完。
+书架上只剩下一册了。
+每个人可以领取一册。
+这一册的封面是蓝色的。
+每次测试前都要检查两侧。
+再测一次右侧的距离。
+每一册都要单独登记一次。
+将测试结果写在左侧。
+这次从哪一侧开始测量？
+[zh.sounds]
+四十四只石狮子站在石桥上。
+司机说十分钟后到公司。
+这是一份正式的实施方案。
+昨天测试了三次才成功。
+把这次的尺寸记在纸上。
+请再次核实事实是否属实。
+新建的项目需要重新命名。
+请分清前后鼻音的区别。
+听筒里有轻微的电流声。
+现在开始检查信号强度。
+蓝色的按钮在南边那一栏。
+冬天的风吹动了门铃。
+两个房间的灯全都亮了。
+请检查当前程序的运行状态。
+请将地址复制到指定位置。
+桌上的纸和笔都是新的。
+请在此处填写真实姓名。
+这是城市中心的十字路口。
+只剩最后十秒钟了。
+请在列表里找到第三项。
+这趟车从车站直达机场。
+旧的设备需要及时清理。
+这个数字的小数点写错了。
+今天的气温比昨天低了几度。
+重新发送之前先检查收件人。
+请先清除缓存再启动程序。
+这张照片是在早晨拍的。
+这道题的正确答案是什么？
+请听清每一个词的发音。
+这个字的声调好像有问题。
+这里是新建的临时目录。
+请把白色杯子放到桌子上。
+机器正在逐字识别语音。
+点击此处可以查看详细信息。
+请关闭正在运行的进程。
+请将文字逐句读给我听。
+每个字符都应该显示出来。
+词典里暂时没有这个词。
+我想测试一下耳机的音质。
+这些文件暂时不能删除。
+[zh.polyphone]
+银行的行长今天要出差。
+沿着这条路一直往前行。
+请重新启动音乐播放器。
+这段音乐听起来很快乐。
+重庆的天气变化很快。
+这个包裹的重量是多少？
+这两段文字完全重复了。
+你觉得这条线有多长？
+他在这里生活了很长时间。
+孩子们正在慢慢长大。
+请把借来的书还给我。
+今天还有什么事情没做完？
+有空的时候给我打个电话。
+请在这里留一个空格。
+这个地方的地面很平整。
+他轻轻地把门关上了。
+你得先打开这个开关。
+这件事情做得很漂亮。
+这次调整需要多少时间？
+请把温度调高一点。
+请把两个数字加起来。
+这个数字到底怎么读？
+请给这张照片配上一段说明。
+他们正在讨论新的处理办法。
+会议将在明天上午举行。
+这份计划可以马上执行。
+电脑已经连接上了网络。
+请将结果与之前的数据进行比较。
+有人在门口等你。
+这条消息已经发送出去了。
+[zh.numbers]
+会议定在星期三下午两点半。
+现在是早上八点零五分。
+请在十二月三十一日之前完成。
+今天的最高气温是三十度。
+还剩下百分之十五的电量。
+这个文件只有三点五兆。
+请把速度调整为一点二五倍。
+还有四十五秒就到站了。
+这件商品的价格是九十九元。
+从一楼走到二十楼要多久？
+第一阶段已经完成了三分之一。
+请把最后两位数字交换位置。
+下载进度已经达到百分之九十。
+这趟车每天只有两班。
+明天下午三点一刻提醒我。
+还需要等待大约二十分钟。
+每个文件最多保留五个版本。
+今天是二零二六年最后一天。
+请把数字从十倒着数到一。
+这一页共有一百零八个字。
+[zh.app]
+请帮我总结一下刚才的讨论。
+上一个问题还没有回答完。
+听写已暂停，点击按钮继续。
+正在连接本地语音服务。
+这条消息里有一段代码。
+新的语音包已经可以使用了。
+当前设备没有可用的麦克风。
+你的声音听起来有一点小。
+你希望从哪一段继续朗读？
+请打开左上角的设置菜单。
+我已将修改保存到当前分支。
+这些更改会影响现有用户吗？
+请先查看最近的提交记录。
+旧版本的配置可以继续使用。
+你可以随时切换到其他窗口。
+当前目录中没有找到这个文件。
+请把错误信息完整地发给我。
+我会在处理结束后提醒你。
+连接失败，请检查网络设置。
+你想要保留这段录音吗？
+所有录音都只存放在本机。
+下载完成以后可以离线使用。
+请确认目标文件夹有足够空间。
+我现在可以开始读了吗？
+刚才的声音好像断了一下。
+可以把播放速度再放慢一些吗？
+请等这段话读完以后再退出。
+如果需要帮助，请联系管理员。
+系统正在准备下一段语音。
+今天的工作已经全部结束了。
+[zh.long]
+如果你希望保留之前的修改，最好先把当前的文件保存一份，然后再继续编辑。
+在开始录音之前，请确认已经选中了正确的麦克风，并且允许应用访问它。
+当网络连接中断的时候，正在下载的任务会暂停，等到网络恢复后再继续。
+这条消息包含了几处比较重要的修改，我会按照出现的顺序向你解释。
+你可以选择朗读整篇文章，也可以只选择其中的一小段，听完后随时暂停。
+我们昨天讨论过这个问题，今天我又查了一遍资料，发现还有另一种解决办法。
+下午的会议临时调整到了明天上午，如果时间有冲突，请提前告诉我。
+这份报告中的数字都是过去一个月的统计结果，实际情况可能会有所不同。
+如果这个声音听起来仍然不够清楚，我们可以换一个安静的房间再做比较。
+在同一台电脑上重复运行几次以后，我们应该能得到比较稳定的结果。
+我刚刚把这段文字从头到尾读了一遍，发现中间有两个词的读音不太准确。
+这个按钮可以让你在语音输入和键盘输入之间切换，已经输入的内容会保留下来。
+请注意，删除这个文件以后，其他使用它的程序可能没有办法继续正常运行。
+遇到这种情况时，可以先关闭正在播放的音乐，再试着说一句简单的话。
+刚才那一段说得有点快，我想从第二句话开始，用稍微慢一点的速度重新听。
+你可以按照自己的习惯调整声音的大小，但是在安静的环境里不用开得太大。
+为了避免在不同设备之间重复下载，我们可以把文件复制到另一个文件夹中。
+如果你不确定应该选择哪一个版本，先听听这两个例子，再决定也来得及。
+这次测试主要关注中文的声调和英文的重音，同时也会检查句子之间的停顿。
+等我把最后几个问题整理好，就可以把完整的结果发给你了。
+[en.app]
+Please start a new conversation.
+Can you read the last message again?
+The file has been saved on this computer.
+Open the folder and select the first document.
+You can stop the recording at any time.
+Your microphone is turned off.
+The network connection was lost.
+Please wait while the application loads.
+I will check the latest version for you.
+The changes are ready to review.
+Do you want to save this draft?
+You have a new message from the team.
+The download is almost complete.
+Please enter a valid email address.
+We need to restart the service.
+The current project has no open issues.
+Can you show me the previous page?
+I can hear your voice clearly now.
+The local model is ready to use.
+This feature is available without a connection.
+Try moving closer to the microphone.
+You can change the volume in settings.
+The selected text will be read aloud.
+Press the blue button to continue.
+Make sure the file name is correct.
+The first line contains a spelling mistake.
+Please send me the original file.
+A new window will open on the right.
+We found a problem with this request.
+Your settings will be saved automatically.
+[en.sounds]
+Please leave the light on.
+The right road leads to the lake.
+The ship will leave before sunset.
+These shoes are too small for me.
+The weather is warm this afternoon.
+She sells fresh fish near the station.
+The clock on the wall stopped working.
+Can you hear the last sound in that word?
+This is the third time I have called.
+They thought the train was late.
+I need a sheet of paper.
+The green screen is easy to see.
+Please check the price before you pay.
+The code is short and easy to read.
+We should close the front door.
+I will record the next part now.
+The past few days have been busy.
+The glass is almost full.
+My friend lives across the street.
+Turn left at the next traffic light.
+That sounds like a good idea.
+The first test passed without any problems.
+Do you think this plan will work?
+Please speak slowly and clearly.
+The voice sounds different today.
+[en.long]
+If you need more time, we can finish this tomorrow.
+Please check that all the files are in the correct folder.
+You can open the document and read it from the beginning.
+The project will take about three weeks to complete.
+When the download is finished, the application will restart.
+Could you explain the difference between these two options?
+I would like to hear the second sentence one more time.
+If the first attempt fails, please try a different method.
+We have a meeting at half past nine on Monday morning.
+Before you leave, make sure the window is closed.
+There are several ways to solve this problem.
+This should take less than a minute on most computers.
+The last part of the message was difficult to understand.
+We can discuss the details after everyone has arrived.
+You can listen to the recording while you work on something else.
+The new version uses less memory than the old one.
+I have already checked the information in the report.
+Would you like me to read the next paragraph?
+It is important to test the sound in a quiet room.
+The results will appear on the screen in a few seconds.
+Our next train will arrive at the station in ten minutes.
+Keep the original copy until the new one is ready.
+I will let you know when the process is complete.
+You can change your mind and come back to this later.
+The final step is to save your work and close the window.
+[mix.product]
+请打开 settings 页面。
+这个 file 已经保存了。
+我想切换到 dark mode 试试看。
+这条 message 需要重新发送。
+请确认 audio 的设置。
+这个 project 的版本是多少？
+我在本地跑了一个 test。
+请把 report 放到桌面。
+现在可以开始 recording 了。
+这个 model 的体积很小。
+点击 play 就能听到声音。
+请先检查 network connection 是否正常。
+这段 text 的读音有问题。
+我想看一下最后的 result。
+请打开 download 目录。
+你可以点击 stop 暂停播放。
+我在 review 这段代码。
+这份 document 写得很清楚。
+请给这个 folder 换个名字。
+这个 voice 听起来怎么样？
+请先运行 build 再检查结果。
+这个 bug 已经修复了。
+最后一个 step 就是保存。
+请把 update 安装到本机。
+这段代码用了一个新的 function。
+请检查 error message 的内容。
+当前的 version 可以正常运行。
+我想在 menu 里增加一个选项。
+这个 button 在屏幕右边。
+今天的 meeting 已经结束了。
+[mix.switch]
+Please open 我的文档。
+Can you read 这句话 again?
+The file is in 下载目录。
+This is 一个简单的例子。
+Please check 第一行 and the last line.
+新的 task 已经 ready 了。
+打开 window 然后选择 save。
+请把 test report 发给 team。
+当前是 offline mode 可以继续使用。
+请先 check 然后再试一次。

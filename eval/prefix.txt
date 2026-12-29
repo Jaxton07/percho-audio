@@ -1,0 +1,17 @@
+[repeat.prefix]
+早上好，今天想先做点什么？
+Good morning! Where would you like to start?
+新的功能已经准备好了，你想试一下吗？
+We can pick up right where we left off.
+听起来怎么样？
+Can you hear the difference?
+刚才那段话，我想再听一遍。
+First, check the file. Then save your changes.
+等一下，这里好像有点问题。
+The meeting starts at nine tomorrow morning.
+语音输入已经结束，请确认文字。
+It works on my computer, but not on yours.
+如果你正在听这段话，说明声音已经可以正常播放了。
+You can listen to this message again, or move on to the next one.
+这个地方的语气听起来有点奇怪，你觉得呢？
+Are you sure you want to keep the original version?
