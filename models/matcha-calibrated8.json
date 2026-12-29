@@ -1,0 +1,9 @@
+{
+  "model-steps-3.onnx": "6e47609e2dc880411fbf9d1ba49648c4cbdab41ffd91fd056fc7b92bd56be8bb",
+  "vocos-16khz-univ.onnx": "20259c2f759c29ed90aea7fed6509c8ab15ceebff948a8f4a921e9a644fc593e",
+  "tokens.txt": "77fee8e5e5dd96b3547119e6159292c648e99e065c54c97777722e3ce710b9a4",
+  "lexicon.txt": "4a4909b281f58df1c5595231fd7cf89535623ddcd45b7909a2058561abc9c3c4",
+  "date-zh.fst": "eb8aa079ae3cb81d8f4404992f39d61a0cb990947512b5b8d1e54d1f6980e718",
+  "phone-zh.fst": "1ac2b6fa56b1442320c4de7db08353bab8963a2b57f365eebcdd3a2d3562f8d7",
+  "number-zh.fst": "743f402181fcfebf76cc2f0546b71fa26476e626fbe4e460fb7b4c3a7a8bd5bd"
+}

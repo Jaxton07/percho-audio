@@ -1,0 +1,9 @@
+/target/
+/dist/
+**/__pycache__/
+/.venv/
+/node_modules/
+
+.local/
+.ruff_cache/
+.DS_Store
