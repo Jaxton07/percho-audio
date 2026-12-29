@@ -1,0 +1,51 @@
+name: Assemble draft
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version tag
+        required: true
+        default: v0.1.0
+      checksum:
+        description: Reviewed SHA-256 of the staging index
+        required: true
+      run:
+        description: Build runtimes run ID
+        required: true
+permissions:
+  contents: write
+  actions: read
+jobs:
+  draft:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    env:
+      VERSION: ${{ inputs.version }}
+      EXPECTED: ${{ inputs.checksum }}
+      RUN: ${{ inputs.run }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Read reviewed assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          [[ $VERSION =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ && $EXPECTED =~ ^[0-9a-f]{64}$ && $RUN =~ ^[0-9]+$ ]]
+          mkdir staging
+          gh release download "staging-$VERSION" -p index.json -D staging
+          echo "$EXPECTED  staging/index.json" | sha256sum -c -
+          gh run download "$RUN" -p 'runtime-*' -D builds
+          cp builds/runtime-*/runtime-*.tar.gz staging/
+          gh release download "staging-$VERSION" -p '*.part*' -D staging
+          for f in staging/*.part00; do rm -f "${f%.part00}.tar.gz"; done
+      - name: Verify inputs and assemble
+        run: python scripts/assemble.py staging "$VERSION"
+      - name: Create unpublished draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$VERSION" --draft --target "$GITHUB_SHA" -t "Percho Audio $VERSION" -F RELEASE.md dist/index.json dist/*.tar.gz
