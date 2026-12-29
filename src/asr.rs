@@ -13,10 +13,11 @@ fn clean(input: &str) -> String {
             space = true;
             continue;
         }
+        let between_han = han(c) && han(last);
         if space
             && !"，。、？！：；,.!?;:".contains(c)
             && !"，。、？！：；".contains(last)
-            && !(han(c) && han(last))
+            && !between_han
         {
             out.push(' ');
         }
