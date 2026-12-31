@@ -22,6 +22,8 @@ pub struct Linxi {
 
 impl Linxi {
     pub fn load(dir: &Path) -> Result<Self> {
+        #[cfg(target_os = "macos")]
+        crate::linxi_buffers::enable();
         let hashes: Value = serde_json::from_str(include_str!("../models/mili-linxi.json"))?;
         let read = |name: &str| -> Result<Vec<u8>> {
             let path = dir.join(name);
