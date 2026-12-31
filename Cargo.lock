@@ -561,14 +561,19 @@ checksum = "3bd1574e617a9a6c1f8f8181bd7e841e1f20e4277607ef28945765188d6284d4"
 [[package]]
 name = "jieba-macros"
 version = "0.12.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "7bddd3557ecce91058ebbdd3d2716afe2da4cc80f33d75a79feff3457d249136"
+source = "git+https://github.com/messense/jieba-rs?rev=29fc82bf60d4787cdff292ce7f99c0e46726129f#29fc82bf60d4787cdff292ce7f99c0e46726129f"
 
 [[package]]
 name = "jieba-rs"
 version = "0.12.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "394a3e4929d9c07990905ade58faab01b3cb33b0bbbdf0f809aca8a8d81ee22b"
+dependencies = [
+ "jieba-rs 0.12.1 (git+https://github.com/messense/jieba-rs?rev=29fc82bf60d4787cdff292ce7f99c0e46726129f)",
+]
+
+[[package]]
+name = "jieba-rs"
+version = "0.12.1"
+source = "git+https://github.com/messense/jieba-rs?rev=29fc82bf60d4787cdff292ce7f99c0e46726129f#29fc82bf60d4787cdff292ce7f99c0e46726129f"
 dependencies = [
  "bytecount",
  "jieba-macros",
@@ -1481,7 +1486,7 @@ version = "0.1.0"
 source = "git+https://github.com/kevinzhow/mili-tts.git?rev=72c36fb7873e4e01b6928cb77bc3e277a4cde4f3#72c36fb7873e4e01b6928cb77bc3e277a4cde4f3"
 dependencies = [
  "chibi-core",
- "jieba-rs",
+ "jieba-rs 0.12.1",
  "miniz_oxide",
  "serde",
  "serde_json",
