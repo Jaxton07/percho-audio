@@ -36,7 +36,7 @@ render 将标准输入逐行写到新建目录下的 0.wav、1.wav 等文件中�
 
 ## 构建与发布
 
-需要近期稳定版 Rust 和 Python 3.12。在干净检出中执行下列命令。构建使用上游发布的静态库，下载后按 [固定摘要](scripts/native-checksums.txt) 校验。各平台构建也可以运行 [Build runtimes](.github/workflows/runtime.yml)。
+需要近期稳定版 Rust 和 Python 3.12。在干净检出中执行下列命令。构建使用上游发布的静态库，下载后按 [固定摘要](scripts/native-checksums.txt) 校验。提交前参见[贡献指南](CONTRIBUTING.md)。需要五个平台的试构建时，在 main 手动运行 [Release](.github/workflows/release.yml)。
 
 ```sh
 python3 scripts/release.py native
@@ -80,6 +80,6 @@ python3 -m unittest discover -s eval
 
 声学模型、声码器及前端均要分别对照。开关量化的四组用 fp、am、voc、mix 表示，分别对应全浮点、仅量化声学网络、仅量化声码器、两者同时量化。calibrated8 在 mix 的基础上校正 8 位声学权重。对所有版本使用相同基础音色、语速和词典。
 
-### 通过 Actions 准备发布草稿
+### 发布语音包
 
-在 release/vX.Y.Z 分支触发 Build runtimes。工作流在 macOS arm64 从摘要固定的 v0.1.0 原始包导出两个模型，在五个平台分别验证两种程序并回听中英文样例。全部通过后创建未公开的草稿。核对清单、标签、程序版本及压缩包摘要后再发布。模型转换依赖仅在开发和打包时使用。
+先通过 PR 合入 main，等待 CI 通过，再从同一提交准备草稿和推送版本标签。工作流从摘要固定的 v0.1.0 原始包导出两个模型，在五个平台分别验证两种程序并回听中英文样例。核对草稿和全部文件后自动发布，最后检查客户端更新地址。手动运行仅构建和验证。具体命令及失败恢复见[发版流程](docs/release.md)。
