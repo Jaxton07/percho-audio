@@ -1,6 +1,6 @@
 [package]
 name = "percho-audio"
-version = "0.2.0"
+version = "0.3.0"
 edition = "2024"
 publish = false
 default-run = "percho-audio"
@@ -18,9 +18,10 @@ required-features = ["xasr"]
 [features]
 xasr = ["tinyasr/xasr", "dep:sha2"]
 default = ["full", "xasr"]
-full = ["dep:sherpa-onnx", "dep:serde_json", "dep:regex", "dep:sha2", "dep:libc"]
+full = ["dep:mili-web", "dep:sherpa-onnx", "dep:serde_json", "dep:regex", "dep:sha2", "dep:libc"]
 
 [dependencies]
+mili-web = { git = "https://github.com/kevinzhow/mili-tts.git", rev = "72c36fb7873e4e01b6928cb77bc3e277a4cde4f3", optional = true }
 tinyasr = { path = "vendor/tinyasr" }
 sherpa-onnx = { version = "=2.0.4", default-features = false, features = ["static"], optional = true }
 serde_json = { version = "1", optional = true }
@@ -34,4 +35,10 @@ lto = "thin"
 strip = true
 
 [profile.release.package.tinyasr]
+opt-level = 3
+
+[profile.release.package.chibi-core]
+opt-level = 3
+
+[profile.release.package.chibi-tts]
 opt-level = 3

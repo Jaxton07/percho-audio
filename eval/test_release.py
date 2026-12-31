@@ -82,7 +82,7 @@ class Release(unittest.TestCase):
         index = root / "index.json"
         index.write_text(json.dumps(data))
         self.assertEqual(len(publish.bundle()), 13)
-        (root / "matcha-cpu.tar.gz").write_bytes(b"oops")
+        (root / "mili-linxi.tar.gz").write_bytes(b"oops")
         with self.assertRaisesRegex(ValueError, "archive mismatch"):
             publish.bundle()
         del assets["runtime-win32-x64"]

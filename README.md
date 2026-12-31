@@ -1,6 +1,6 @@
 # Percho Audio
 
-中英文流式听写与本地朗读，供 [Percho](https://github.com/Jaxton07/percho) 和独立应用使用。v0.2.0 的听写使用原生 Rust 与混合精度 X-ASR，朗读采用预优化的 Matcha 和静态链接的 sherpa-onnx 2.0.4。无需 Python、Node、网络服务、GPU 或 API 密钥。
+中英文流式听写与本地朗读，供 [Percho](https://github.com/Jaxton07/percho) 和独立应用使用。v0.3.0 默认使用 Mili-TTS 林溪，支持同音色中英混读和原生 24 kHz 输出。听写沿用 v0.2.0 的混合精度 X-ASR。无需 Python、Node、网络服务、GPU 或 API 密钥。
 
 ## 安装
 
@@ -10,29 +10,29 @@
 | --- | --- |
 | runtime-* | 听写与朗读共用的命令行程序。darwin 代表 macOS，win32 代表 Windows |
 | xasr-runtime-* | 仅听写的 percho-xasr 程序，与 x-asr-mixed 一起使用 |
-| matcha-cpu | Matcha 中英单音色。预优化推理图、外置张量、按需查词和改进的数字与英文读音规则 |
+| mili-linxi | Mili-TTS v0.3.1，含双语 Q8 主干、林溪音色适配器和中文多音字模型 |
 | x-asr-mixed | X-ASR 480 ms 中英文流式带标点，分组 INT4、INT8 和窗口搜索 |
 
-完整程序兼容 [v0.1.0](https://github.com/Jaxton07/percho-audio/releases/tag/v0.1.0) 的 matcha-calibrated8 和 x-asr-480 两个模型目录。模型包请各自解压到空目录，勿混用文件。回到旧版时请同时切换程序和两个旧模型。
+新版模型请搭配 v0.3.0 运行时使用。完整程序兼容 [v0.2.0](https://github.com/Jaxton07/percho-audio/releases/tag/v0.2.0) 的 matcha-cpu 和 [v0.1.0](https://github.com/Jaxton07/percho-audio/releases/tag/v0.1.0) 的 matcha-calibrated8 和 x-asr-480 两个模型目录。模型包请各自解压到空目录，勿混用文件。回到旧版时请同时切换程序和两个旧模型。
 
 在 macOS Apple Silicon 上从解压目录执行以下示例。Windows 使用 percho-audio.exe。预编译文件未做开发者证书签名或公证。
 
 ```sh
 A=./runtime-darwin-arm64/percho-audio
 "$A" version
-printf '你好，欢迎使用语音朗读。\nGood morning.\n' | "$A" render matcha-cpu output
-python3 eval/smoke.py "$A" matcha-cpu x-asr-mixed
+printf '你好，欢迎使用语音朗读。\nGood morning.\n' | "$A" render mili-linxi output
+python3 eval/smoke.py "$A" mili-linxi x-asr-mixed
 ```
 
-render 将标准输入逐行写到新建目录下的 0.wav、1.wav 等文件中。smoke.py 用两句合成语音检查双向通信和模型加载，不访问麦克风。
+render 将标准输入逐行写到新建目录下的 0.wav、1.wav 等文件中。林溪输出 24 kHz，旧 Matcha 输出 16 kHz。smoke.py 用两句合成语音检查双向通信和模型加载，不访问麦克风。
 
 ## 本地协议 v1
 
 通过标准输入和输出通信，一次发送一帧，收到响应后再发送下一帧。每帧为 4 字节无符号小端长度和对应字节数的负载。请求上限为 16,384 字节。关闭标准输入结束进程，取消时可直接终止进程。诊断写入标准错误，可能含词典未收录的输入片段。
 
-- `percho-audio tts PACK` 接收 UTF-8 JSON，例如 `{"text":"你好","lang":"zh","speed":0.95}`。语言为 zh 或 en，语速范围为 0.8 到 1.2。建议按句分段，每段最多 120 个字符。返回 16 kHz 单声道小端 Float32 PCM。清晰度滤波默认中文开启、英文关闭，可传布尔值 `clarity` 控制。
+- `percho-audio tts PACK` 接收 UTF-8 JSON，例如 `{"text":"你好，Good morning!","lang":"zh","speed":1.0,"sampleRate":24000}`。语言为 zh 或 en，语速范围为 0.8 到 1.2。建议按句分段，每段最多 120 个字符。返回单声道小端 Float32 PCM。林溪会自动识别中英文，`speed: 1.0` 使用每种语言校准的原速。仅在已加载 mili-linxi 且播放器支持原生采样率时传 `"sampleRate":24000`。缺省或传 16000 时返回抗混叠降采样的 16 kHz 音频。旧 Matcha 固定返回 16 kHz，仅旧包使用 `clarity` 滤波。
 - `percho-audio asr PACK` 先发送 UTF-8 文本 `start`，收到空帧后逐次发送 16 kHz 单声道小端 Float32 PCM，推荐每帧 2048 个采样。最后发送 `finish`。每次返回当前整段 UTF-8 转写。一次听写结束后可重新开始。精简版使用 `percho-xasr asr PACK` 和同一协议。对原生模型设置 `PERCHO_XASR_SEARCH=0` 可关闭窗口搜索。
-- `manifest PACK` 和 `verify PACK FILE` 用于导出和核对 Matcha 的研究用权重清单。发行包校验使用 index.json，算法和资产范围见 [release.py](scripts/release.py)。
+- `manifest PACK` 和 `verify PACK FILE` 用于导出和核对 Mili 或 Matcha 的研究用权重清单。发行包校验使用 index.json，算法和资产范围见 [release.py](scripts/release.py)。
 
 ## 构建与发布
 
@@ -45,17 +45,14 @@ cargo test --release --locked
 cargo build --release --locked
 cargo build --release --locked --no-default-features --features xasr --bin percho-xasr
 python3 scripts/release.py runtime
-# CALIBRATED 和 XASR 分别指向 v0.1.0 的两个已解压模型目录
-python3 -m pip install numpy==2.4.6 onnx==1.19.1 onnxruntime==1.28.0
-python3 scripts/speech/prepare_matcha.py "$CALIBRATED" matcha-cpu
-python3 scripts/speech/prepare_xasr_rust.py "$XASR" x-asr-mixed --mixed
-python3 scripts/release.py models matcha-cpu x-asr-mixed
+gh release download v0.2.0 -p index.json -p x-asr-mixed.tar.gz -D dist/original
+python3 scripts/release_models.py
 # 将其他平台的 runtime-* 和 xasr-runtime-* 的 JSON 与压缩包 一同放入 dist
 python3 scripts/release.py index
 python3 scripts/smoke_release.py
 ```
 
-只发布清单列出的 tar.gz 文件和 index.json。模型源文件的 SHA-256 见 [models](models)，来源与许可见 [NOTICE](NOTICE.md)。重建权重时使用 [Matcha 配方](docs/local-tts-candidates.md#复现实验) 的校准步骤，将导出参数改为 `--modes calibrated8`，发布模型不设置随机种子。实验结果可能随导出环境变化。更新模型需复测并更新摘要。
+只发布清单列出的 tar.gz 文件和 index.json。模型源文件的 SHA-256 见 [models](models)，来源与许可见 [NOTICE](NOTICE.md)。林溪权重从 Hugging Face 固定提交下载并逐个校验，听写压缩包按 v0.2.0 清单校验并原样复用。更新模型需复测并更新摘要。
 
 ## 研究资料
 
@@ -63,7 +60,7 @@ python3 scripts/smoke_release.py
 
 开发实验使用 Node 24 和 Python 3.12。运行 `npm ci`、`npx vitest run` 和 `python3 -m pip install -r eval/requirements.txt`。导出权重时还需 onnxruntime，准备 ASR 语料时需要 PyArrow 与 FFmpeg。Node 版识别器保留在 scripts/speech 中用作历史基准。下文的 XASR_RUNNER 为 scripts/speech/bench.mjs。
 
-## 评测
+## Matcha 历史评测
 
 [语料](eval/corpus.txt)有 301 句，含上次试听的回归句与另外 300 句。[前置句](eval/prefix.txt)用来恢复上次样音的随机状态。同一句随后连续合成 40 遍。固定初始随机种子不能保证不同长度的音频消耗完全相同的随机数。回归样音需要按同样的顺序合成。
 
