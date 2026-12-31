@@ -1,0 +1,11 @@
+[package]
+name = "jieba-rs"
+version = "0.12.1"
+edition = "2024"
+publish = false
+license = "MIT"
+description = "Read-only dictionary adapter for the Mili Mandarin frontend"
+
+[dependencies]
+# Exact source revision of the jieba-rs 0.12.1 crate used by Mili in v0.3.0.
+upstream = { package = "jieba-rs", git = "https://github.com/messense/jieba-rs", rev = "29fc82bf60d4787cdff292ce7f99c0e46726129f", default-features = false }

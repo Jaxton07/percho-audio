@@ -2,6 +2,8 @@
 mod asr;
 mod clarity;
 mod lexicon;
+#[cfg(target_os = "macos")]
+mod linxi_buffers;
 mod mili;
 mod normalizer;
 mod pronunciation;

@@ -1,6 +1,6 @@
 # Percho Audio
 
-中英文流式听写与本地朗读，供 [Percho](https://github.com/Jaxton07/percho) 和独立应用使用。v0.3.0 默认使用 Mili-TTS 林溪，支持同音色中英混读和原生 24 kHz 输出。听写沿用 v0.2.0 的混合精度 X-ASR。无需 Python、Node、网络服务、GPU 或 API 密钥。
+中英文流式听写与本地朗读，供 [Percho](https://github.com/Jaxton07/percho) 和独立应用使用。v0.3.1 降低了朗读时的内存占用，继续使用 Mili-TTS 林溪，支持同音色中英混读和原生 24 kHz 输出。听写沿用 v0.2.0 的混合精度 X-ASR。无需 Python、Node、网络服务、GPU 或 API 密钥。
 
 ## 安装
 
@@ -13,7 +13,7 @@
 | mili-linxi | Mili-TTS v0.3.1，含双语 Q8 主干、林溪音色适配器和中文多音字模型 |
 | x-asr-mixed | X-ASR 480 ms 中英文流式带标点，分组 INT4、INT8 和窗口搜索 |
 
-新版模型请搭配 v0.3.0 运行时使用。完整程序兼容 [v0.2.0](https://github.com/Jaxton07/percho-audio/releases/tag/v0.2.0) 的 matcha-cpu 和 [v0.1.0](https://github.com/Jaxton07/percho-audio/releases/tag/v0.1.0) 的 matcha-calibrated8 和 x-asr-480 两个模型目录。模型包请各自解压到空目录，勿混用文件。回到旧版时请同时切换程序和两个旧模型。
+已安装 v0.3.0 的用户可直接沿用林溪和听写模型，只需升级运行时。林溪需要 v0.3.0 或更新的运行时。完整程序兼容 [v0.2.0](https://github.com/Jaxton07/percho-audio/releases/tag/v0.2.0) 的 matcha-cpu 和 [v0.1.0](https://github.com/Jaxton07/percho-audio/releases/tag/v0.1.0) 的 matcha-calibrated8 和 x-asr-480 两个模型目录。模型包请各自解压到空目录，勿混用文件。回到旧版时请同时切换程序和两个旧模型。
 
 在 macOS Apple Silicon 上从解压目录执行以下示例。Windows 使用 percho-audio.exe。预编译文件未做开发者证书签名或公证。
 
@@ -56,7 +56,7 @@ python3 scripts/smoke_release.py
 
 ## 研究资料
 
-[听写实验与数据准备](docs/local-speech.md) · [模型选型](docs/local-speech-selection.md) · [Kokoro 量化](docs/local-tts-weight-edit.md) · [Matcha 导出](docs/local-tts-candidates.md) · [301 句评测](docs/local-tts-evaluation.md)
+[林溪内存与逐样本对照](docs/linxi-memory.md) · [听写实验与数据准备](docs/local-speech.md) · [模型选型](docs/local-speech-selection.md) · [Kokoro 量化](docs/local-tts-weight-edit.md) · [Matcha 导出](docs/local-tts-candidates.md) · [301 句评测](docs/local-tts-evaluation.md)
 
 开发实验使用 Node 24 和 Python 3.12。运行 `npm ci`、`npx vitest run` 和 `python3 -m pip install -r eval/requirements.txt`。导出权重时还需 onnxruntime，准备 ASR 语料时需要 PyArrow 与 FFmpeg。Node 版识别器保留在 scripts/speech 中用作历史基准。下文的 XASR_RUNNER 为 scripts/speech/bench.mjs。
 

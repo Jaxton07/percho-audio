@@ -1,6 +1,6 @@
 [package]
 name = "percho-audio"
-version = "0.3.0"
+version = "0.3.1"
 edition = "2024"
 publish = false
 default-run = "percho-audio"
@@ -42,3 +42,13 @@ opt-level = 3
 
 [profile.release.package.chibi-tts]
 opt-level = 3
+
+# Only Mili's zh_frontend depends on jieba-rs. Keep its tokenizer, but avoid
+# materializing the whole embedded dictionary as a mutable trie.
+[patch.crates-io]
+jieba-rs = { path = "crates/linxi-jieba" }
+
+[workspace]
+members = ["crates/linxi-jieba"]
+default-members = [".", "crates/linxi-jieba"]
+exclude = ["vendor/tinyasr"]
