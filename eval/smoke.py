@@ -17,10 +17,12 @@ def call(proc, frame):
     return result
 
 
-def test(binary, voice, recognition):
+def test(binary, voice, recognition, asr_binary=None):
     with (
         Popen([binary, "tts", voice], stdin=PIPE, stdout=PIPE) as tts,
-        Popen([binary, "asr", recognition], stdin=PIPE, stdout=PIPE) as asr,
+        Popen(
+            [asr_binary or binary, "asr", recognition], stdin=PIPE, stdout=PIPE
+        ) as asr,
     ):
         for lang, text in [
             ("zh", "你好，欢迎使用语音朗读。"),

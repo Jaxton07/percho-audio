@@ -1,17 +1,37 @@
 [package]
 name = "percho-audio"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2024"
 publish = false
+default-run = "percho-audio"
+
+[[bin]]
+name = "percho-audio"
+path = "src/main.rs"
+required-features = ["full", "xasr"]
+
+[[bin]]
+name = "percho-xasr"
+path = "src/bin/percho-xasr.rs"
+required-features = ["xasr"]
+
+[features]
+xasr = ["tinyasr/xasr", "dep:sha2"]
+default = ["full", "xasr"]
+full = ["dep:sherpa-onnx", "dep:serde_json", "dep:regex", "dep:sha2", "dep:libc"]
 
 [dependencies]
-sherpa-onnx = { version = "=2.0.4", default-features = false, features = ["static"] }
-serde_json = "1"
-regex = "1"
-sha2 = "0.10"
-libc = "0.2"
+tinyasr = { path = "vendor/tinyasr" }
+sherpa-onnx = { version = "=2.0.4", default-features = false, features = ["static"], optional = true }
+serde_json = { version = "1", optional = true }
+regex = { version = "1", optional = true }
+sha2 = { version = "0.10", optional = true }
+libc = { version = "0.2", optional = true }
 
 [profile.release]
 opt-level = "s"
 lto = "thin"
 strip = true
+
+[profile.release.package.tinyasr]
+opt-level = 3

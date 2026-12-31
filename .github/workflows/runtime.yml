@@ -2,8 +2,8 @@ name: Build runtimes
 on:
   workflow_dispatch:
   push:
-    branches: [main]
-    paths: ['src/**', 'Cargo.*', 'scripts/release.py', 'scripts/native-checksums.txt', 'licenses/**', 'NOTICE.md', '.github/workflows/runtime.yml']
+    branches: [main, 'release/v*']
+    paths: ['src/**', 'vendor/tinyasr/**', 'scripts/release_models.py', 'scripts/speech/prepare_xasr_rust.py', 'scripts/speech/prepare_matcha.py', 'models/**', 'Cargo.*', 'scripts/release.py', 'scripts/native-checksums.txt', 'licenses/**', 'NOTICE.md', '.github/workflows/runtime.yml']
 permissions:
   contents: read
 jobs:
@@ -25,9 +25,99 @@ jobs:
       - run: python scripts/release.py native
       - run: cargo +stable test --locked --release
       - run: cargo +stable build --locked --release
+      - run: cargo +stable build --locked --release --no-default-features --features xasr --bin percho-xasr
       - run: python scripts/release.py runtime
       - uses: actions/upload-artifact@v4
         with:
           name: runtime-${{ matrix.os }}
-          path: dist/runtime-*
+          path: |
+            dist/runtime-*
+            dist/xasr-runtime-*
           if-no-files-found: error
+
+  models:
+    if: startsWith(github.ref, 'refs/heads/release/v')
+    runs-on: macos-15
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install onnx==1.19.1 numpy==2.4.6 onnxruntime==1.28.0
+      - run: python -m unittest eval.test_xasr_rust
+      - name: Download original models
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release download v0.1.0 -p index.json -p matcha-calibrated8.tar.gz -p x-asr-480.tar.gz -D dist/original
+      - run: python scripts/release_models.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: models
+          path: |
+            dist/*.json
+            dist/*.tar.gz
+          if-no-files-found: error
+          compression-level: 0
+
+  smoke:
+    needs: [build, models]
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, macos-15-intel, ubuntu-22.04, ubuntu-24.04-arm, windows-2022]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    env:
+      PYTHONUTF8: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: runtime-${{ matrix.os }}
+          path: dist
+      - uses: actions/download-artifact@v4
+        with:
+          name: models
+          path: dist
+      - run: python scripts/release.py index
+      - run: python scripts/smoke_release.py
+
+  draft:
+    if: startsWith(github.ref, 'refs/heads/release/v')
+    needs: smoke
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Verify all release archives
+        run: |
+          set -eu
+          python scripts/release.py index
+          test "${GITHUB_REF_NAME#release/}" = "$(jq -r .tag dist/index.json)"
+          test "$(jq '.assets | length' dist/index.json)" = 12
+          sha256sum dist/index.json
+      - name: Create unpublished release for review
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="${GITHUB_REF_NAME#release/}"
+          gh release create "$tag" --draft --target "$GITHUB_SHA" --title "Percho Audio $tag" -F RELEASE.md dist/index.json dist/*.tar.gz
