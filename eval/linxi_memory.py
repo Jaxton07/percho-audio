@@ -23,9 +23,39 @@ def requests(path, rate, speed):
             yield dict(text=line, lang=lang, speed=speed, sampleRate=rate)
 
 
+def windows_peak(worker):
+    """Query the process high-water mark, including peaks between replies."""
+    import ctypes
+    from ctypes import wintypes
+
+    class Counters(ctypes.Structure):
+        _fields_ = [
+            ("cb", wintypes.DWORD),
+            ("PageFaultCount", wintypes.DWORD),
+            ("PeakWorkingSetSize", ctypes.c_size_t),
+            ("WorkingSetSize", ctypes.c_size_t),
+            ("QuotaPeakPagedPoolUsage", ctypes.c_size_t),
+            ("QuotaPagedPoolUsage", ctypes.c_size_t),
+            ("QuotaPeakNonPagedPoolUsage", ctypes.c_size_t),
+            ("QuotaNonPagedPoolUsage", ctypes.c_size_t),
+            ("PagefileUsage", ctypes.c_size_t),
+            ("PeakPagefileUsage", ctypes.c_size_t),
+        ]
+
+    query = ctypes.WinDLL("kernel32", use_last_error=True).K32GetProcessMemoryInfo
+    query.argtypes = (wintypes.HANDLE, ctypes.POINTER(Counters), wintypes.DWORD)
+    query.restype = wintypes.BOOL
+    counters = Counters()
+    counters.cb = ctypes.sizeof(counters)
+    # CPython's Popen owns the process handle until the object is released.
+    if not query(int(worker._handle), ctypes.byref(counters), counters.cb):
+        raise ctypes.WinError(ctypes.get_last_error())
+    return counters.PeakWorkingSetSize
+
+
 def measure(binary, pack, inputs):
-    if sys.platform not in ("darwin", "linux"):
-        raise RuntimeError("This benchmark uses macOS or Linux wait4 RSS accounting")
+    if sys.platform not in ("darwin", "linux", "win32"):
+        raise RuntimeError("unsupported platform for peak memory measurement")
     rows = []
     start = time.perf_counter()
     with subprocess.Popen(
@@ -46,12 +76,26 @@ def measure(binary, pack, inputs):
                     sha256=hashlib.sha256(pcm).hexdigest(),
                 )
             )
-        worker.stdin.close()
-        _, status, usage = os.wait4(worker.pid, 0)
-        worker.returncode = os.waitstatus_to_exitcode(status)
+        if sys.platform == "win32":
+            # Keep the handle open through teardown. Also read while the
+            # worker is alive in case Windows clears counters on exit.
+            live_peak = windows_peak(worker)
+            worker.stdin.close()
+            worker.wait()
+            try:
+                rss = max(live_peak, windows_peak(worker))
+            except OSError as exc:
+                print(f"PeakWorkingSetSize at final reply (exit query failed: {exc})")
+                rss = live_peak
+        else:
+            worker.stdin.close()
+            _, status, usage = os.wait4(worker.pid, 0)
+            worker.returncode = os.waitstatus_to_exitcode(status)
+            rss = usage.ru_maxrss * (1 if sys.platform == "darwin" else 1024)
         if worker.returncode:
             raise RuntimeError(f"worker exited with status {worker.returncode}")
-    rss = usage.ru_maxrss * (1 if sys.platform == "darwin" else 1024)
+    if rss <= 0:
+        raise RuntimeError("worker returned no peak memory data")
     warm = sorted(row["ms"] for row in rows[1:])
     duration = sum(r["samples"] / r["request"]["sampleRate"] for r in rows)
     stats = dict(

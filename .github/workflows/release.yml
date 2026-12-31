@@ -120,7 +120,17 @@ jobs:
           name: models
           path: dist
       - run: python scripts/release.py index
-      - run: python scripts/smoke_release.py
+      - name: Get the v0.3.0 Linxi reference for this platform
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: python
+        run: |
+          import subprocess, sys
+          sys.path.insert(0, ".")
+          from scripts.release import TARGET
+          subprocess.run(["gh", "release", "download", "v0.3.0", "-p", "index.json",
+                          "-p", f"runtime-{TARGET}.tar.gz", "-D", "dist/reference"], check=True)
+      - run: python scripts/smoke_release.py --linxi-reference dist/reference
 
   verify:
     needs: smoke
