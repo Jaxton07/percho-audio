@@ -11,7 +11,7 @@ from urllib.request import urlopen
 from scripts.release import DIST, VERSION, digest
 
 TARGETS = ("darwin-arm64", "darwin-x64", "linux-arm64", "linux-x64", "win32-x64")
-MODELS = {"tts": "matcha-cpu", "asr": "x-asr-mixed"}
+MODELS = {"tts": "mili-linxi", "asr": "x-asr-mixed"}
 REPO = "Jaxton07/percho-audio"
 TAG = "v" + VERSION
 

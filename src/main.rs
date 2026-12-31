@@ -2,6 +2,7 @@
 mod asr;
 mod clarity;
 mod lexicon;
+mod mili;
 mod normalizer;
 mod pronunciation;
 use lexicon::Lexicon;
@@ -48,11 +49,23 @@ fn pack_files(dir: &Path) -> Result<Vec<&'static str>> {
 
 fn manifest(dir: &Path) -> Result<Value> {
     let mut files = vec![];
-    for name in pack_files(dir)? {
+    let linxi = mili::is_pack(dir);
+    let names = if linxi {
+        mili::FILES.to_vec()
+    } else {
+        pack_files(dir)?
+    };
+    for name in names {
         let mut file = fs::File::open(dir.join(name))?;
         let mut digest = Sha256::new();
         let bytes = io::copy(&mut file, &mut digest)?;
         files.push(json!({"path":name,"bytes":bytes,"sha256":format!("{:x}",digest.finalize())}));
+    }
+    if linxi {
+        return Ok(
+            json!({"schema":1,"engine":"mili-tts","runtime":"0.3.1","kind":"mili-linxi",
+            "sampleRate":mili::RATE,"languages":["zh","en"],"frontend":"mili-yomi-zh","files":files}),
+        );
     }
     Ok(
         json!({"schema":1,"engine":"sherpa-onnx","runtime":"2.0.4","kind":"matcha","sampleRate":16000,
@@ -110,13 +123,7 @@ fn load(dir: &Path, native: bool) -> Result<OfflineTts> {
     Ok(tts)
 }
 
-fn speak(dir: &Path) -> Result<()> {
-    if !pack_files(dir)?.contains(&"lexicon.txt") {
-        return Err("serve requires native dictionary".into());
-    }
-    let mut words = pronunciation::Words::load(dir)?;
-    let mut tts = None;
-    let mut native = false;
+fn requests(mut generate: impl FnMut(&Value, &str, f32) -> Result<Vec<u8>>) -> Result<()> {
     frames(|input| {
         let req: Value = serde_json::from_slice(input)?;
         let text = req["text"].as_str().ok_or("missing text")?;
@@ -128,6 +135,29 @@ fn speak(dir: &Path) -> Result<()> {
         {
             return Err("invalid segment".into());
         }
+        generate(&req, text, speed)
+    })
+}
+
+fn speak(dir: &Path) -> Result<()> {
+    if mili::is_pack(dir) {
+        let voice = mili::Linxi::load(dir)?;
+        return requests(|req, text, speed| {
+            let rate = mili::requested_rate(req)?;
+            let mut samples = voice.synthesize(text, speed)?;
+            if rate == 16_000 {
+                samples = mili::legacy_pcm(&samples);
+            }
+            Ok(samples.into_iter().flat_map(f32::to_le_bytes).collect())
+        });
+    }
+    if !pack_files(dir)?.contains(&"lexicon.txt") {
+        return Err("serve requires native dictionary".into());
+    }
+    let mut words = pronunciation::Words::load(dir)?;
+    let mut tts = None;
+    let mut native = false;
+    requests(|req, text, speed| {
         let en = req["lang"] == "en";
         let tokens = words.tokens(text, en)?;
         // Unrecognized input can still use the original frontend. Drop the
@@ -194,12 +224,41 @@ fn speak(dir: &Path) -> Result<()> {
 
 fn render(dir: &Path, out: &Path) -> Result<()> {
     let start = Instant::now();
+    if mili::is_pack(dir) {
+        let voice = mili::Linxi::load(dir)?;
+        return render_lines(start, out, mili::RATE, |text| voice.synthesize(text, 1.0));
+    }
     let files = pack_files(dir)?;
     let lex = files
         .contains(&"lexicon.bin")
         .then(|| Lexicon::open(dir))
         .transpose()?;
     let tts = load(dir, lex.is_none())?;
+    render_lines(start, out, 16_000, |text| {
+        let tokens = lex
+            .as_ref()
+            .map(|l| l.tokenize(text).map(|phones| vec![phones]))
+            .transpose()?;
+        let opts = GenerationConfig {
+            sid: 0,
+            speed: 0.95,
+            silence_scale: 0.45,
+            tokens,
+            ..Default::default()
+        };
+        let audio = tts
+            .generate_with_config(text, &opts, None::<fn(&[f32], f32) -> bool>)
+            .ok_or("failed synthesis")?;
+        Ok(audio.samples().to_vec())
+    })
+}
+
+fn render_lines(
+    start: Instant,
+    out: &Path,
+    rate: usize,
+    mut synthesize: impl FnMut(&str) -> Result<Vec<f32>>,
+) -> Result<()> {
     let load = start.elapsed().as_secs_f64() * 1000.0;
     fs::create_dir(out)?;
     let mut elapsed = Vec::new();
@@ -210,27 +269,18 @@ fn render(dir: &Path, out: &Path) -> Result<()> {
             return Err("provide one nonempty short sentence per line".into());
         }
         let t = Instant::now();
-        let tokens = lex
-            .as_ref()
-            .map(|l| l.tokenize(&text).map(|phones| vec![phones]))
-            .transpose()?;
-        let opts = GenerationConfig {
-            sid: 0,
-            speed: 0.95,
-            silence_scale: 0.45,
-            tokens,
-            ..Default::default()
-        };
-        let audio = tts
-            .generate_with_config(&text, &opts, None::<fn(&[f32], f32) -> bool>)
-            .ok_or("failed synthesis")?;
+        let audio = synthesize(&text)?;
         let ms = t.elapsed().as_secs_f64() * 1000.0;
-        if audio.samples().is_empty() || !audio.samples().iter().all(|s| s.is_finite()) {
+        if audio.is_empty() || !audio.iter().all(|x| x.is_finite()) {
             return Err("invalid audio".into());
         }
-        samples += audio.samples().len() as u64;
+        samples += audio.len() as u64;
         let file = out.join(format!("{}.wav", elapsed.len()));
-        if !audio.save(file.to_str().ok_or("invalid output path")?) {
+        if !sherpa_onnx::write(
+            file.to_str().ok_or("invalid output path")?,
+            &audio,
+            rate as i32,
+        ) {
             return Err("failed WAV write".into());
         }
         elapsed.push(ms);
@@ -239,7 +289,7 @@ fn render(dir: &Path, out: &Path) -> Result<()> {
     println!(
         "{}",
         json!({"count":elapsed.len(),"load":load,"first":first,
-        "total":elapsed.iter().sum::<f64>(),"seconds":samples as f64/16000.0,
+        "total":elapsed.iter().sum::<f64>(),"seconds":samples as f64/rate as f64,"sampleRate":rate,
         "peak":peak_bytes().map(|n|n as f64/1048576.)})
     );
     Ok(())

@@ -54,6 +54,7 @@ def package(name, files):
     ]:
         if (
             name.startswith(("runtime-", "xasr-runtime-"))
+            or (name == "mili-linxi" and path.name == "mili-notices.txt")
             or path.name == "Apache-2.0.txt"
             or path.name == "NOTICE.md"
         ):
@@ -103,7 +104,7 @@ def model(key, path):
 
 
 def models(tts, asr):
-    model("matcha-cpu", tts)
+    model("mili-linxi", tts)
     model("x-asr-mixed", asr)
 
 
@@ -118,7 +119,7 @@ def index():
         ):
             raise ValueError(file)
         assets[file.stem] = row
-    models = {"tts": "matcha-cpu", "asr": "x-asr-mixed"}
+    models = {"tts": "mili-linxi", "asr": "x-asr-mixed"}
     for name in models.values():
         pinned = json.loads((ROOT / "models" / (name + ".json")).read_text())
         if not pinned.items() <= assets[name]["files"].items():
