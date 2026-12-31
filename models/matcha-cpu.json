@@ -1,0 +1,11 @@
+{
+  "date-zh.fst": "eb8aa079ae3cb81d8f4404992f39d61a0cb990947512b5b8d1e54d1f6980e718",
+  "lexicon.txt": "4a4909b281f58df1c5595231fd7cf89535623ddcd45b7909a2058561abc9c3c4",
+  "model-steps-3.data": "484c45a08f0c64ce3477b8c762023201b5dc439614dfcca65d8e0c3b5571ec83",
+  "model-steps-3.onnx": "12e906d755cb64f20699dcfc5367d2df964a09318d9ccbcca2dff4aafaeca260",
+  "number-zh.fst": "743f402181fcfebf76cc2f0546b71fa26476e626fbe4e460fb7b4c3a7a8bd5bd",
+  "phone-zh.fst": "1ac2b6fa56b1442320c4de7db08353bab8963a2b57f365eebcdd3a2d3562f8d7",
+  "tokens.txt": "77fee8e5e5dd96b3547119e6159292c648e99e065c54c97777722e3ce710b9a4",
+  "vocos-16khz-univ.data": "6d4cd3e623a7e78c941ceddba6601ef0868d51abd8a12c4dacf5badcef028399",
+  "vocos-16khz-univ.onnx": "61785aac4c3e465a5cefec6a076d284f87ac32612f248651f6f3c1b166e61b02"
+}

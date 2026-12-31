@@ -1,0 +1,172 @@
+name: Release
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: audio-release-${{ github.event_name }}
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    if: (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') || (github.event_name == 'push' && github.ref_type == 'tag' && github.event.created && !github.event.deleted)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Require merged source
+        run: git merge-base --is-ancestor "$GITHUB_SHA" origin/main
+      - name: Check tag, version and main CI
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python -m scripts.publish preflight
+      - run: python -m pip install -r eval/requirements.txt
+      - run: python -m unittest discover -s eval
+
+  build:
+    needs: prepare
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, macos-15-intel, ubuntu-22.04, ubuntu-24.04-arm, windows-2022]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    env:
+      SHERPA_ONNX_ARCHIVE_DIR: ${{ github.workspace }}/dist
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: rustup update stable --no-self-update
+      - run: python scripts/release.py native
+      - run: cargo +stable test --locked --release
+      - run: cargo +stable build --locked --release
+      - run: cargo +stable build --locked --release --no-default-features --features xasr --bin percho-xasr
+      - run: python scripts/release.py runtime
+      - uses: actions/upload-artifact@v4
+        with:
+          name: runtime-${{ matrix.os }}
+          path: |
+            dist/runtime-*
+            dist/xasr-runtime-*
+          if-no-files-found: error
+
+  models:
+    needs: prepare
+    runs-on: macos-15
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install onnx==1.19.1 numpy==2.4.6 onnxruntime==1.28.0
+      - run: python -m unittest eval.test_xasr_rust
+      - name: Download original models
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release download v0.1.0 -p index.json -p matcha-calibrated8.tar.gz -p x-asr-480.tar.gz -D dist/original
+      - run: python scripts/release_models.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: models
+          path: |
+            dist/*.json
+            dist/*.tar.gz
+          if-no-files-found: error
+          compression-level: 0
+
+  smoke:
+    needs: [build, models]
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, macos-15-intel, ubuntu-22.04, ubuntu-24.04-arm, windows-2022]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    env:
+      PYTHONUTF8: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: runtime-${{ matrix.os }}
+          path: dist
+      - uses: actions/download-artifact@v4
+        with:
+          name: models
+          path: dist
+      - run: python scripts/release.py index
+      - run: python scripts/smoke_release.py
+
+  verify:
+    needs: smoke
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Verify all platforms and both models
+        run: |
+          python scripts/release.py index
+          python -m scripts.publish preview
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-index
+          path: dist/index.json
+          if-no-files-found: error
+
+  publish:
+    if: github.event_name == 'push' && github.ref_type == 'tag'
+    needs: verify
+    permissions:
+      contents: write
+      actions: read
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Publish the checked draft and verify the client update URL
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python -m scripts.publish publish

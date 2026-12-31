@@ -93,67 +93,71 @@ impl Lexicon {
 
     /// Only normalized Han, English and basic punctuation. Unknown words are explicit errors.
     pub fn tokenize(&self, text: &str) -> Result<Vec<String>> {
-        let input: Vec<char> = text
-            .trim()
-            .chars()
-            .map(|c| match c {
-                '，' => ',',
-                '。' => '.',
-                '！' => '!',
-                '？' => '?',
-                '；' => ';',
-                '：' => ':',
-                other => other.to_ascii_lowercase(),
-            })
-            .collect();
-        let mut pos = 0;
-        let mut out = Vec::new();
-        while pos < input.len() {
-            let c = input[pos];
-            if c.is_whitespace() {
-                if pos > 0 && !input[pos - 1].is_whitespace() && !",.!?;:".contains(input[pos - 1])
-                {
-                    out.push(" ".into());
-                }
+        tokenize_with(text, |key| self.lookup(key))?
+            .ok_or_else(|| "text requires normalization or a missing pronunciation".into())
+    }
+}
+
+pub fn tokenize_with(
+    text: &str,
+    mut lookup: impl FnMut(&str) -> Result<Option<Vec<String>>>,
+) -> Result<Option<Vec<String>>> {
+    let input: Vec<char> = text
+        .trim()
+        .chars()
+        .map(|c| match c {
+            '，' => ',',
+            '。' => '.',
+            '！' => '!',
+            '？' => '?',
+            '；' => ';',
+            '：' => ':',
+            other => other.to_ascii_lowercase(),
+        })
+        .collect();
+    let mut pos = 0;
+    let mut out = Vec::new();
+    while pos < input.len() {
+        let c = input[pos];
+        if c.is_whitespace() {
+            if pos > 0 && !input[pos - 1].is_whitespace() && !",.!?;:".contains(input[pos - 1]) {
+                out.push(" ".into());
+            }
+            pos += 1;
+        } else if ",.!?;:".contains(c) {
+            out.push(c.to_string());
+            pos += 1;
+        } else if c.is_ascii_alphabetic() {
+            let start = pos;
+            while pos < input.len()
+                && (input[pos].is_ascii_alphabetic()
+                    || input[pos] == '\''
+                        && input.get(pos + 1).is_some_and(char::is_ascii_alphabetic))
+            {
                 pos += 1;
-            } else if ",.!?;:".contains(c) {
-                out.push(c.to_string());
-                pos += 1;
-            } else if c.is_ascii_alphabetic() {
-                let start = pos;
-                while pos < input.len()
-                    && (input[pos].is_ascii_alphabetic()
-                        || input[pos] == '\''
-                            && input.get(pos + 1).is_some_and(char::is_ascii_alphabetic))
-                {
-                    pos += 1;
+            }
+            let word: String = input[start..pos].iter().collect();
+            let Some(phones) = lookup(&word)? else {
+                return Ok(None);
+            };
+            out.extend(phones);
+        } else {
+            let mut end = (pos + 10).min(input.len());
+            loop {
+                let word: String = input[pos..end].iter().collect();
+                if let Some(phones) = lookup(&word)? {
+                    out.extend(phones);
+                    pos = end;
+                    break;
                 }
-                let word: String = input[start..pos].iter().collect();
-                out.extend(
-                    self.lookup(&word)?
-                        .ok_or_else(|| format!("unknown word {word}"))?,
-                );
-            } else {
-                let mut end = (pos + 10).min(input.len());
-                loop {
-                    let word: String = input[pos..end].iter().collect();
-                    if let Some(phones) = self.lookup(&word)? {
-                        out.extend(phones);
-                        pos = end;
-                        break;
-                    }
-                    end -= 1;
-                    if end == pos {
-                        return Err(format!("normalize or provide pronunciation for {c}").into());
-                    }
+                end -= 1;
+                if end == pos {
+                    return Ok(None);
                 }
             }
         }
-        if out.is_empty() {
-            return Err("empty text".into());
-        }
-        Ok(out)
     }
+    Ok((!out.is_empty()).then_some(out))
 }
 
 #[cfg(test)]

@@ -1,6 +1,8 @@
 //! Local, offline speech worker.
 mod asr;
+mod clarity;
 mod lexicon;
+mod normalizer;
 mod pronunciation;
 use lexicon::Lexicon;
 use serde_json::{Value, json};
@@ -8,18 +10,22 @@ use sha2::{Digest, Sha256};
 use sherpa_onnx::{GenerationConfig, OfflineTts, OfflineTtsConfig};
 use std::{
     env, fs,
-    io::{self, BufRead, Read, Write},
+    io::{self, BufRead},
     path::Path,
     time::Instant,
 };
 
-type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
+use percho_audio::{Result, frames};
 const AM: &str = "model-steps-3.onnx";
 const VOC: &str = "vocos-16khz-univ.onnx";
+const EXTERNAL: [&str; 2] = ["model-steps-3.data", "vocos-16khz-univ.data"];
 const RULES: [&str; 3] = ["date-zh.fst", "phone-zh.fst", "number-zh.fst"];
 
 fn pack_files(dir: &Path) -> Result<Vec<&'static str>> {
     let mut names = vec![AM, VOC, "tokens.txt"];
+    if EXTERNAL.iter().any(|file| dir.join(file).exists()) {
+        names.extend(EXTERNAL);
+    }
     match (
         dir.join("lexicon.bin").is_file(),
         dir.join("lexicon.txt").is_file(),
@@ -74,8 +80,7 @@ fn peak_bytes() -> Option<u64> {
     None
 }
 
-fn load(dir: &Path) -> Result<(OfflineTts, Option<Lexicon>)> {
-    let files = pack_files(dir)?;
+fn load(dir: &Path, native: bool) -> Result<OfflineTts> {
     let path = |name: &str| dir.join(name).to_string_lossy().into_owned();
     let mut cfg = OfflineTtsConfig {
         max_num_sentences: 1,
@@ -90,50 +95,28 @@ fn load(dir: &Path) -> Result<(OfflineTts, Option<Lexicon>)> {
     m.tokens = Some(path("tokens.txt"));
     // Match the Node addon. Rust's binding defaults to a different noise scale.
     m.noise_scale = 0.667;
-    let lex = if files.contains(&"lexicon.bin") {
-        Some(Lexicon::open(dir)?)
-    } else {
+    if native {
         if dir.to_string_lossy().contains(',') {
             return Err("native FST paths cannot contain commas".into());
         }
         m.lexicon = Some(path("lexicon.txt"));
         cfg.rule_fsts = Some(RULES.map(path).join(","));
-        None
-    };
+    }
     let tts = OfflineTts::create(&cfg).ok_or("could not load Matcha")?;
 
     if tts.sample_rate() != 16000 {
         return Err("unexpected sample rate".into());
     }
-    Ok((tts, lex))
-}
-
-fn frames(mut process: impl FnMut(&[u8]) -> Result<Vec<u8>>) -> Result<()> {
-    let mut stdin = io::stdin().lock();
-    let mut stdout = io::stdout().lock();
-    while !stdin.fill_buf()?.is_empty() {
-        let mut header = [0; 4];
-        stdin.read_exact(&mut header)?;
-        let len = u32::from_le_bytes(header) as usize;
-        if !(1..=16384).contains(&len) {
-            return Err("invalid frame size".into());
-        }
-        let mut input = vec![0; len];
-        stdin.read_exact(&mut input)?;
-        let data = process(&input)?;
-        stdout.write_all(&u32::try_from(data.len())?.to_le_bytes())?;
-        stdout.write_all(&data)?;
-        stdout.flush()?;
-    }
-    Ok(())
+    Ok(tts)
 }
 
 fn speak(dir: &Path) -> Result<()> {
-    let (tts, lex) = load(dir)?;
-    if lex.is_some() {
+    if !pack_files(dir)?.contains(&"lexicon.txt") {
         return Err("serve requires native dictionary".into());
     }
-    let words = pronunciation::Words::load(dir)?;
+    let mut words = pronunciation::Words::load(dir)?;
+    let mut tts = None;
+    let mut native = false;
     frames(|input| {
         let req: Value = serde_json::from_slice(input)?;
         let text = req["text"].as_str().ok_or("missing text")?;
@@ -145,15 +128,48 @@ fn speak(dir: &Path) -> Result<()> {
         {
             return Err("invalid segment".into());
         }
+        let en = req["lang"] == "en";
+        let tokens = words.tokens(text, en)?;
+        // Unrecognized input can still use the original frontend. Drop the
+        // compact instance first, then reuse the native engine for both paths.
+        if tokens.is_none() && !native {
+            tts = None;
+            native = true;
+        }
+        if tts.is_none() {
+            tts = Some(load(dir, native)?);
+        }
+        let input = if tokens.is_some() {
+            String::new()
+        } else {
+            words.expand(text, en, false)?
+        };
         let opts = GenerationConfig {
             sid: 0,
             speed,
             silence_scale: 0.45,
+            extra: tokens.as_ref().map(|phones| {
+                // The token path counts phonemes, including punctuation. Keep
+                // short English clauses together as the word-based frontend did.
+                let minimum = if en
+                    && text.split_whitespace().count() < 10
+                    && phones.iter().filter(|p| *p == " ").nth(9).is_none()
+                {
+                    phones.len() + 1
+                } else if en {
+                    5
+                } else {
+                    6
+                };
+                std::collections::HashMap::from([("min_words_in_sentence".into(), json!(minimum))])
+            }),
+            tokens: tokens.map(|t| vec![t]),
             ..Default::default()
         };
-        let text = words.expand(text, req["lang"] == "en");
         let audio = tts
-            .generate_with_config(&text, &opts, None::<fn(&[f32], f32) -> bool>)
+            .as_ref()
+            .unwrap()
+            .generate_with_config(&input, &opts, None::<fn(&[f32], f32) -> bool>)
             .ok_or("synthesis failed")?;
         let samples = audio.samples();
         if samples.is_empty()
@@ -162,13 +178,28 @@ fn speak(dir: &Path) -> Result<()> {
         {
             return Err("invalid audio".into());
         }
+        if req["clarity"].as_bool().unwrap_or(!en) {
+            let mut pcm = samples.to_vec();
+            drop(audio);
+            clarity::enhance(&mut pcm);
+            return Ok(pcm
+                .into_iter()
+                .map(f32::to_le_bytes)
+                .collect::<Vec<_>>()
+                .into_flattened());
+        }
         Ok(samples.iter().flat_map(|x| x.to_le_bytes()).collect())
     })
 }
 
 fn render(dir: &Path, out: &Path) -> Result<()> {
     let start = Instant::now();
-    let (tts, lex) = load(dir)?;
+    let files = pack_files(dir)?;
+    let lex = files
+        .contains(&"lexicon.bin")
+        .then(|| Lexicon::open(dir))
+        .transpose()?;
+    let tts = load(dir, lex.is_none())?;
     let load = start.elapsed().as_secs_f64() * 1000.0;
     fs::create_dir(out)?;
     let mut elapsed = Vec::new();

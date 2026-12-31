@@ -9,10 +9,12 @@ import platform
 import subprocess
 import sys
 import tarfile
+import tomllib
 from urllib.request import urlopen
 
 ROOT = Path(__file__).resolve().parents[1]
 DIST = ROOT / "dist"
+VERSION = tomllib.loads((ROOT / "Cargo.toml").read_text())["package"]["version"]
 ARCH = "arm64" if platform.machine().lower() in ("arm64", "aarch64") else "x64"
 NATIVE = {
     "darwin": "osx-" + ARCH,
@@ -51,7 +53,7 @@ def package(name, files):
         *sorted((ROOT / "licenses").glob("*.txt")),
     ]:
         if (
-            name.startswith("runtime-")
+            name.startswith(("runtime-", "xasr-runtime-"))
             or path.name == "Apache-2.0.txt"
             or path.name == "NOTICE.md"
         ):
@@ -68,7 +70,9 @@ def package(name, files):
                 raise ValueError(key)
             item = tarfile.TarInfo(f"{name}/{key}")
             item.size = path.stat().st_size
-            item.mode = 0o755 if key.startswith("percho-audio") else 0o644
+            item.mode = (
+                0o755 if key.startswith(("percho-audio", "percho-xasr")) else 0o644
+            )
             with path.open("rb") as f:
                 tar.addfile(item, f)
     row = dict(
@@ -81,22 +85,26 @@ def package(name, files):
 
 
 def runtime():
-    binary = (
-        ROOT
-        / "target/release"
-        / ("percho-audio.exe" if sys.platform == "win32" else "percho-audio")
-    )
-    subprocess.run([binary, "version"], check=True)
-    package("runtime-" + TARGET, {binary.name: binary})
+    suffix = ".exe" if sys.platform == "win32" else ""
+    for name, key in [("percho-audio", "runtime-"), ("percho-xasr", "xasr-runtime-")]:
+        binary = ROOT / "target/release" / (name + suffix)
+        version = subprocess.check_output([binary, "version"], text=True).strip()
+        if version != f"percho-audio {VERSION} protocol 1":
+            raise ValueError(version)
+        package(key + TARGET, {binary.name: binary})
+
+
+def model(key, path):
+    expected = json.loads((ROOT / "models" / (key + ".json")).read_text())
+    for file, sha in expected.items():
+        if digest(path / file) != sha:
+            raise ValueError(f"Unexpected {key} asset {file}")
+    package(key, {file: path / file for file in expected})
 
 
 def models(tts, asr):
-    for key, path in [("matcha-calibrated8", tts), ("x-asr-480", asr)]:
-        expected = json.loads((ROOT / "models" / (key + ".json")).read_text())
-        for file, sha in expected.items():
-            if digest(path / file) != sha:
-                raise ValueError(f"Unexpected {key} asset {file}")
-        package(key, {file: path / file for file in expected})
+    model("matcha-cpu", tts)
+    model("x-asr-mixed", asr)
 
 
 def index():
@@ -110,7 +118,12 @@ def index():
         ):
             raise ValueError(file)
         assets[file.stem] = row
-    release = dict(protocol=1, tag="v0.1.0", assets=assets)
+    models = {"tts": "matcha-cpu", "asr": "x-asr-mixed"}
+    for name in models.values():
+        pinned = json.loads((ROOT / "models" / (name + ".json")).read_text())
+        if not pinned.items() <= assets[name]["files"].items():
+            raise ValueError(f"unexpected model files in {name}")
+    release = dict(protocol=1, tag="v" + VERSION, models=models, assets=assets)
     (DIST / "index.json").write_text(json.dumps(release, indent="\t") + "\n")
 
 

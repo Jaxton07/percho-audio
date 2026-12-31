@@ -1,24 +1,27 @@
 # Percho Audio
 
-中英文流式听写与本地朗读，供 [Percho](https://github.com/Jaxton07/percho) 和独立应用使用。运行时采用 Rust 和静态链接的 sherpa-onnx 2.0.4，每个进程只加载指定的模型。无需 Python、Node、网络服务、GPU 或 API 密钥。
+中英文流式听写与本地朗读，供 [Percho](https://github.com/Jaxton07/percho) 和独立应用使用。v0.2.0 的听写使用原生 Rust 与混合精度 X-ASR，朗读采用预优化的 Matcha 和静态链接的 sherpa-onnx 2.0.4。无需 Python、Node、网络服务、GPU 或 API 密钥。
 
 ## 安装
 
-从 [GitHub Releases](https://github.com/Jaxton07/percho-audio/releases) 下载同一版本的 index.json、适合本机的 runtime-*.tar.gz 和所需模型。校验压缩包的 SHA-256 与可信清单中的 digest 后解压。每个包包含一个同名目录。Percho 内置经过审核的清单，按需自动处理这些步骤。
+从 [GitHub Releases](https://github.com/Jaxton07/percho-audio/releases) 下载同一版本的 index.json、适合本机的 runtime-*.tar.gz 和所需模型。校验压缩包的 SHA-256 与可信清单中的 digest 后解压。每个包包含一个同名目录。支持语音组件独立更新的 Percho 可通过设置里的更新入口获取新版。模型名由清单中的 models.asr 和 models.tts 选择。已装旧包的用户仍可使用原来的版本。
 
 | 资产 | 内容 |
 | --- | --- |
 | runtime-* | 听写与朗读共用的命令行程序。darwin 代表 macOS，win32 代表 Windows |
-| matcha-calibrated8 | Matcha 中英单音色。校正后的 8 位声学模型、混合精度 Vocos、词典与数字规则 |
-| x-asr-480 | X-ASR 480 ms 中英文流式标点版，INT8 编码器和联合网络 |
+| xasr-runtime-* | 仅听写的 percho-xasr 程序，与 x-asr-mixed 一起使用 |
+| matcha-cpu | Matcha 中英单音色。预优化推理图、外置张量、按需查词和改进的数字与英文读音规则 |
+| x-asr-mixed | X-ASR 480 ms 中英文流式带标点，分组 INT4、INT8 和窗口搜索 |
+
+完整程序兼容 [v0.1.0](https://github.com/Jaxton07/percho-audio/releases/tag/v0.1.0) 的 matcha-calibrated8 和 x-asr-480 两个模型目录。模型包请各自解压到空目录，勿混用文件。回到旧版时请同时切换程序和两个旧模型。
 
 在 macOS Apple Silicon 上从解压目录执行以下示例。Windows 使用 percho-audio.exe。预编译文件未做开发者证书签名或公证。
 
 ```sh
 A=./runtime-darwin-arm64/percho-audio
 "$A" version
-printf '你好，欢迎使用语音朗读。\nGood morning.\n' | "$A" render matcha-calibrated8 output
-python3 eval/smoke.py "$A" matcha-calibrated8 x-asr-480
+printf '你好，欢迎使用语音朗读。\nGood morning.\n' | "$A" render matcha-cpu output
+python3 eval/smoke.py "$A" matcha-cpu x-asr-mixed
 ```
 
 render 将标准输入逐行写到新建目录下的 0.wav、1.wav 等文件中。smoke.py 用两句合成语音检查双向通信和模型加载，不访问麦克风。
@@ -27,23 +30,29 @@ render 将标准输入逐行写到新建目录下的 0.wav、1.wav 等文件中�
 
 通过标准输入和输出通信，一次发送一帧，收到响应后再发送下一帧。每帧为 4 字节无符号小端长度和对应字节数的负载。请求上限为 16,384 字节。关闭标准输入结束进程，取消时可直接终止进程。诊断写入标准错误，可能含词典未收录的输入片段。
 
-- `percho-audio tts PACK` 接收 UTF-8 JSON，例如 `{"text":"你好","lang":"zh","speed":0.95}`。语言为 zh 或 en，语速范围为 0.8 到 1.2。建议按句分段，每段最多 120 个字符。返回 16 kHz 单声道小端 Float32 PCM。
-- `percho-audio asr PACK` 先发送 UTF-8 文本 `start`，收到空帧后逐次发送 16 kHz 单声道小端 Float32 PCM，推荐每帧 2048 个采样。最后发送 `finish`。每次返回当前整段 UTF-8 转写。一次听写结束后可重新开始。
+- `percho-audio tts PACK` 接收 UTF-8 JSON，例如 `{"text":"你好","lang":"zh","speed":0.95}`。语言为 zh 或 en，语速范围为 0.8 到 1.2。建议按句分段，每段最多 120 个字符。返回 16 kHz 单声道小端 Float32 PCM。清晰度滤波默认中文开启、英文关闭，可传布尔值 `clarity` 控制。
+- `percho-audio asr PACK` 先发送 UTF-8 文本 `start`，收到空帧后逐次发送 16 kHz 单声道小端 Float32 PCM，推荐每帧 2048 个采样。最后发送 `finish`。每次返回当前整段 UTF-8 转写。一次听写结束后可重新开始。精简版使用 `percho-xasr asr PACK` 和同一协议。对原生模型设置 `PERCHO_XASR_SEARCH=0` 可关闭窗口搜索。
 - `manifest PACK` 和 `verify PACK FILE` 用于导出和核对 Matcha 的研究用权重清单。发行包校验使用 index.json，算法和资产范围见 [release.py](scripts/release.py)。
 
 ## 构建与发布
 
-需要近期稳定版 Rust 和 Python 3.12。在干净检出中执行下列命令。构建使用上游发布的静态库，下载后按 [固定摘要](scripts/native-checksums.txt) 校验。各平台构建也可以运行 [Build runtimes](.github/workflows/runtime.yml)。
+需要近期稳定版 Rust 和 Python 3.12。在干净检出中执行下列命令。构建使用上游发布的静态库，下载后按 [固定摘要](scripts/native-checksums.txt) 校验。提交前参见[贡献指南](CONTRIBUTING.md)。需要五个平台的试构建时，在 main 手动运行 [Release](.github/workflows/release.yml)。
 
 ```sh
 python3 scripts/release.py native
 export SHERPA_ONNX_ARCHIVE_DIR="$PWD/dist"
 cargo test --release --locked
 cargo build --release --locked
+cargo build --release --locked --no-default-features --features xasr --bin percho-xasr
 python3 scripts/release.py runtime
-python3 scripts/release.py models "$CALIBRATED" "$XASR"
-# 将其他平台的 runtime-*.json 和 runtime-*.tar.gz 一同放入 dist
+# CALIBRATED 和 XASR 分别指向 v0.1.0 的两个已解压模型目录
+python3 -m pip install numpy==2.4.6 onnx==1.19.1 onnxruntime==1.28.0
+python3 scripts/speech/prepare_matcha.py "$CALIBRATED" matcha-cpu
+python3 scripts/speech/prepare_xasr_rust.py "$XASR" x-asr-mixed --mixed
+python3 scripts/release.py models matcha-cpu x-asr-mixed
+# 将其他平台的 runtime-* 和 xasr-runtime-* 的 JSON 与压缩包 一同放入 dist
 python3 scripts/release.py index
+python3 scripts/smoke_release.py
 ```
 
 只发布清单列出的 tar.gz 文件和 index.json。模型源文件的 SHA-256 见 [models](models)，来源与许可见 [NOTICE](NOTICE.md)。重建权重时使用 [Matcha 配方](docs/local-tts-candidates.md#复现实验) 的校准步骤，将导出参数改为 `--modes calibrated8`，发布模型不设置随机种子。实验结果可能随导出环境变化。更新模型需复测并更新摘要。
@@ -71,6 +80,6 @@ python3 -m unittest discover -s eval
 
 声学模型、声码器及前端均要分别对照。开关量化的四组用 fp、am、voc、mix 表示，分别对应全浮点、仅量化声学网络、仅量化声码器、两者同时量化。calibrated8 在 mix 的基础上校正 8 位声学权重。对所有版本使用相同基础音色、语速和词典。
 
-### 通过 Actions 准备发布草稿
+### 发布语音包
 
-网络上传受限时，可以在名为 `staging-v0.1.0` 的临时草稿中放置 index.json 和分块后的本地文件。分块名以清单内的资产名开头，后接 `.part00`、`.part01` 等连续编号。其他运行时由 Build runtimes 产物提供，X-ASR 从上游固定版本重新打包。运行 [Assemble draft](.github/workflows/draft.yml) 时指定版本、已审核的清单 SHA-256 和构建运行 ID。工作流按清单校验所有合并后的文件，并检查上游识别权重的逐文件摘要。不同版本的压缩库可能产生不同的压缩包摘要，以最终草稿中的清单为准。核对后手动发布，并将最终 index.json 固定到客户端。不要在临时草稿中放置个人录音或用户配置。
+先通过 PR 合入 main，等待 CI 通过，再从同一提交准备草稿和推送版本标签。工作流从摘要固定的 v0.1.0 原始包导出两个模型，在五个平台分别验证两种程序并回听中英文样例。核对草稿和全部文件后自动发布，最后检查客户端更新地址。手动运行仅构建和验证。具体命令及失败恢复见[发版流程](docs/release.md)。
