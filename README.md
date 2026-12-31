@@ -56,7 +56,7 @@ python3 scripts/smoke_release.py
 
 ## 研究资料
 
-[听写实验与数据准备](docs/local-speech.md) · [模型选型](docs/local-speech-selection.md) · [Kokoro 量化](docs/local-tts-weight-edit.md) · [Matcha 导出](docs/local-tts-candidates.md) · [301 句评测](docs/local-tts-evaluation.md)
+[林溪内存与逐样本对照](docs/linxi-memory.md) · [听写实验与数据准备](docs/local-speech.md) · [模型选型](docs/local-speech-selection.md) · [Kokoro 量化](docs/local-tts-weight-edit.md) · [Matcha 导出](docs/local-tts-candidates.md) · [301 句评测](docs/local-tts-evaluation.md)
 
 开发实验使用 Node 24 和 Python 3.12。运行 `npm ci`、`npx vitest run` 和 `python3 -m pip install -r eval/requirements.txt`。导出权重时还需 onnxruntime，准备 ASR 语料时需要 PyArrow 与 FFmpeg。Node 版识别器保留在 scripts/speech 中用作历史基准。下文的 XASR_RUNNER 为 scripts/speech/bench.mjs。
 
